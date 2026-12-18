@@ -1,0 +1,29 @@
+{
+  "kit": { "theme": "violet", "accent": "ffa98bff" },
+  "qlinkGroups": "columns",
+  "pages": [
+    {
+      "name": "DICE",
+      "controls": [
+        { "param": "Delay Time", "widget": "knob", "overlay": "menu" },
+        { "param": "Rev Size", "widget": "knob" },
+        { "param": "Idea #", "widget": "knob" },
+        { "param": "Style", "widget": "knob", "overlay": "menu" },
+
+        { "param": "Delay Fdbk", "widget": "knob" },
+        { "param": "Rev Tone", "widget": "knob" },
+        { "param": "Recall Idea", "widget": "switch" },
+        { "param": "Volume", "widget": "fader" },
+
+        { "param": "Delay Tone", "widget": "knob" },
+        { "param": "Rev Mix", "widget": "knob" },
+        { "param": "MIDI Kill", "widget": "switch" }, "empty",
+
+        { "param": "Delay Mix", "widget": "knob" },
+        { "param": "Rev Mod", "widget": "knob" },
+        "empty", "empty"
+      ]
+    }
+  ],
+  "style": { "background": "ff05061a", "accent": "ffa98bff", "text": "ffffffff", "muted": "ffb6b4e0" }
+}
