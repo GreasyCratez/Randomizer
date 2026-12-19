@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""make_skin.py - Randomizer "Nebula" skin: one huge Randomize orb floating in a nebula, and a MENU that opens
-Delay / Reverb / Recall / Style / Volume on frosted glass, with glass knobs the nebula shows through.
+"""make_skin.py - Randomizer "Nebula" skin: three tabs. RAND is one huge Randomize orb floating in a nebula; MENU
+holds Delay / Reverb / Recall / Style / Volume and MIXER the four track strips (filter, freq, pan, volume), both on
+frosted glass panes with glass knobs the nebula shows through.
 
 Run from the SDK root. The first time, a normal build must have generated the base kit skin from ui.json:
 
@@ -318,9 +319,9 @@ def orb(on):
 KNOB, FRAMES = 100, 127
 
 
-def knob_strip():
+def knob_strip(bipolar=False):
     """A lens of clear glass inside a ring of light. Nothing solid: the nebula shows through the glass, the ring
-    fills cyan -> violet -> pink, and a small star rides its end."""
+    fills cyan -> violet -> pink, and a small star rides its end. Bipolar: the ring grows both ways from the top."""
     p0 = Paint(KNOB, KNOB, 3)
     c = KNOB / 2
     dx, dy = p0.x - c, p0.y - c
@@ -353,8 +354,13 @@ def knob_strip():
         p.add((255, 255, 255), glass * np.exp(-(((dx + 9) / 13.0) ** 2 + ((dy + 14) / 6.0) ** 2)) * 0.20)   # reflection
         p.add((225, 228, 255), track * 0.20)
         # the lit part of the ring
-        along = np.clip((t - a) * 270 * math.pi / 180 * RA * p.k + 0.5, 0, 1) * (a <= 1)
-        arc = np.maximum(band(RA, 4.6) * along, p.edge(cap(0, 2.3)))
+        S = 270 * math.pi / 180 * RA * p.k
+        if bipolar:
+            lo, hi = min(t, 0.5), max(t, 0.5)
+            along = np.clip((hi - a) * S + 0.5, 0, 1) * np.clip((a - lo) * S + 0.5, 0, 1) * (a <= 1)
+        else:
+            along = np.clip((t - a) * S + 0.5, 0, 1) * (a <= 1)
+        arc = np.maximum(band(RA, 4.6) * along, p.edge(cap(0.5 if bipolar else 0, 2.3)))
         arc = np.maximum(arc, p.edge(cap(t, 2.3)))
         p.add(acol, p.blur(arc, 3.6) * 0.95)
         p.over(acol, arc)
@@ -448,7 +454,7 @@ def pill(label, on):
 
 
 # ---- the menu: the same sky, out of focus, behind panes of glass -------------------------------------------------
-def veil(field):
+def veil(field, heads, last_rows):
     sky = Image.fromarray(field, "RGB").filter(ImageFilter.GaussianBlur(26))
     a = np.asarray(sky, F32) * 0.56 + np.array([5, 5, 18], F32)
     a += (np.random.default_rng(4).random((H, W, 1)) - 0.5) * 1.4
@@ -456,10 +462,9 @@ def veil(field):
     k = 3
     glass = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glass)
-    heads = ["DELAY", "REVERB", "RECALL  ·  KILL", "STYLE  ·  VOLUME"]
     rects = []
     for col in range(4):
-        x, y, w, h = A.column_rect(col, 0, 3 if col < 2 else (2 if col == 2 else 1))
+        x, y, w, h = A.column_rect(col, 0, last_rows[col])
         rects.append((x, y, w, h))
         box = [x * k, y * k, (x + w) * k, (y + h) * k]
         gd.rounded_rectangle(box, radius=24 * k, fill=(8, 6, 30, 78), outline=(200, 210, 255, 64), width=int(1.5 * k))
@@ -503,9 +508,10 @@ def restyle(defs):
             name, data = cd.get("name"), cd.get("data") or {}
             if name == "focus" and cd.get("type") == "Focus":
                 data["backgroundColour"], data["outlineColour"] = "12ffffff", "88c9d6ff"
-            if key in ("knobUni", "knobUniMenu"):
+            if key in ("knobUni", "knobUniMenu", "knobBi"):
                 if name == "knob":
-                    data["filmStrip"], data["numFrames"] = "glass_knob.png", FRAMES
+                    data["filmStrip"] = "glass_knob_bi.png" if key == "knobBi" else "glass_knob.png"
+                    data["numFrames"] = FRAMES
                     b["bounds"] = "4 3 %d %d" % (KNOB, KNOB)
                 elif name == "name":
                     b["bounds"] = "114 14 158 36"
@@ -515,7 +521,7 @@ def restyle(defs):
                 data["filmStrip"], data["numFrames"] = "glass_fader.png", FRAMES
             if key == "toggle" and name == "toggle":
                 data["onImage"], data["offImage"] = "glass_toggle_on.png", "glass_toggle_off.png"
-            if name == "name" and cd.get("type") == "Label" and key in ("knobUni", "knobUniMenu", "faderUni", "toggle"):
+            if name == "name" and cd.get("type") == "Label" and key in ("knobUni", "knobUniMenu", "knobBi", "faderUni", "toggle", "radio3"):
                 data["textStyle"]["colour"] = "ffc8ccf2"
 
 
@@ -530,6 +536,11 @@ def used_images(node, out):
         out.add(node)
 
 
+MENU_HEADS, MENU_ROWS = ["DELAY", "REVERB", "RECALL  ·  KILL", "STYLE  ·  VOLUME"], [3, 3, 1, 1]
+MIX_HEADS, MIX_ROWS = ["TRACK  A", "TRACK  B", "TRACK  C", "TRACK  D"], [3, 3, 3, 3]
+OWN = {("nebula", "Image"), ("veil", "Image"), ("Randomize", "Button"), ("Menu", "Button")}
+
+
 def main():
     src = OUT if os.path.isfile(os.path.join(OUT, "TUI.json")) else BASE
     if not os.path.isfile(os.path.join(src, "TUI.json")):
@@ -537,46 +548,46 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if src != OUT:
         for f in os.listdir(BASE):                                   # the kit's PNGs and Q-Links.json
+            if os.path.isdir(os.path.join(BASE, f)):                 # browser_images/ comes from the project, not here
+                continue
             shutil.copy(os.path.join(BASE, f), os.path.join(OUT, f))
 
     field = nebula_field()
     nebula(field).save(os.path.join(OUT, "nebula.png"), optimize=True)
-    veil(field).save(os.path.join(OUT, "menu_veil.png"), optimize=True)
+    veil(field, MENU_HEADS, MENU_ROWS).save(os.path.join(OUT, "menu_veil.png"), optimize=True)
+    veil(field, MIX_HEADS, MIX_ROWS).save(os.path.join(OUT, "mix_veil.png"), optimize=True)
     orb(False).save(os.path.join(OUT, "orb_off.png"), optimize=True)
     orb(True).save(os.path.join(OUT, "orb_on.png"), optimize=True)
-    pill("MENU", False).save(os.path.join(OUT, "menu_off.png"), optimize=True)
-    pill("BACK", True).save(os.path.join(OUT, "menu_on.png"), optimize=True)
     A.film_strip(knob_strip(), os.path.join(OUT, "glass_knob.png"))
+    A.film_strip(knob_strip(bipolar=True), os.path.join(OUT, "glass_knob_bi.png"))
     A.film_strip(fader_strip(), os.path.join(OUT, "glass_fader.png"))
     toggle(True).save(os.path.join(OUT, "glass_toggle_on.png"), optimize=True)
     toggle(False).save(os.path.join(OUT, "glass_toggle_off.png"), optimize=True)
 
     tui = json.load(open(os.path.join(src, "TUI.json")))
     restyle(tui["pageData"]["componentDefinitions"]["localComponentDefinitions"])
-    tab = tui["pageData"]["tabs"][0]
-    # The source may already hold this script's own layers from an earlier run: drop them, or every run stacks
-    # another orb / nebula / menu button on the page.
-    own = {("nebula", "Image"), ("veil", "Image"), ("Randomize", "Button"), ("Menu", "Button")}
-    controls = [ce for ce in tab["componentDefinition"]["componentsData"]
-                if (ce["componentData"].get("name"), ce["componentData"].get("type")) not in own]
-    inMenu = ["IndexedEnabling/1/2/Local/2/menu"]
-    outMenu = ["IndexedEnabling/0/2/Local/2/menu"]
-    for ce in controls:
-        b = ce["bounds"]
-        b["version"] = 2
-        b["additionalInvalidatingHandles"] = list(inMenu)
-    comps = [
-        entry("nebula", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": "nebula.png"}, "0 0 1280 628"),
-        entry("veil", "Image", {"version": 2, "imageType": "Regular", "colour": "0", "image": "menu_veil.png"}, "0 0 1280 628",
-              handles=list(inMenu)),
-    ] + controls + [
-        button("Randomize", "orb_on.png", "orb_off.png", "Parameter 1", "420 98 440 440", handles=list(outMenu)),
-        button("Menu", "menu_on.png", "menu_off.png", "Local/2/menu", "1076 556 180 58"),
-    ]
-    tab["componentDefinition"]["componentsData"] = comps
-    tab["componentDefinition"]["backgroundData"]["focussed"]["colour"] = "ff05061a"
-    tab["componentDefinition"]["backgroundData"]["unfocussed"]["colour"] = "ff05061a"
-    tab["qlinkBoundsData"] = []
+    tabs = tui["pageData"]["tabs"]
+    if [t["tabName"] for t in tabs] != ["RAND", "MENU", "MIXER"]:
+        sys.exit("expected tabs RAND / MENU / MIXER from ui.json, got %s: delete skins/ and rebuild first"
+                 % [t["tabName"] for t in tabs])
+    backdrops = ["nebula.png", "menu_veil.png", "mix_veil.png"]
+    for n, (tab, img) in enumerate(zip(tabs, backdrops)):
+        cdef = tab["componentDefinition"]
+        # The source may already hold this script's own layers from an earlier run: drop them, or every run stacks
+        # another orb / backdrop on the page. Older runs' menu-toggle handles go too.
+        controls = [ce for ce in cdef["componentsData"]
+                    if (ce["componentData"].get("name"), ce["componentData"].get("type")) not in OWN]
+        for ce in controls:
+            ce["bounds"].pop("additionalInvalidatingHandles", None)
+        comps = [entry("nebula" if n == 0 else "veil", "Image",
+                       {"version": 2, "imageType": "Regular", "colour": "0", "image": img}, "0 0 1280 628")] + controls
+        if n == 0:
+            comps.append(button("Randomize", "orb_on.png", "orb_off.png", "Parameter 1", "420 98 440 440"))
+        cdef["componentsData"] = comps
+        cdef["backgroundData"]["focussed"]["colour"] = "ff05061a"
+        cdef["backgroundData"]["unfocussed"]["colour"] = "ff05061a"
+        if n == 0:
+            tab["qlinkBoundsData"] = []
     json.dump(tui, open(os.path.join(OUT, "TUI.json"), "w"), indent=2)
 
     used = set()

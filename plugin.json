@@ -1,7 +1,7 @@
 {
   "name": "Randomizer",
   "manufacturer": "GreasyCratez",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -11,7 +11,7 @@
   "category": "Synth",
   "file32": "VST/randomizer-arm32.so",
   "file64": "VST/randomizer-arm64.so",
-  "description": "Randomizer: one button, endless ideas. Four tracks, twelve engines (subtractive, FM, acid, noise, speech, pluck, supersaw, additive, fold, drum, chip, bell), Euclidean rhythms with seeded melodies, a mod matrix, delay and reverb. Press Randomize for a new idea; save the ones you love with the MPC's own preset save.",
+  "description": "Randomizer: one button, endless ideas. Four tracks, thirteen engines (subtractive, FM, acid, noise, speech, pluck, supersaw, additive, fold, drum, chip, bell, granular), mono lines and chords, Euclidean rhythms with seeded melodies, a mod matrix, delay and reverb. Press Randomize for a new idea; save the ones you love with the MPC's own preset save.",
   "author": "GreasyCratez",
   "url": "",
   "license": "MIT"

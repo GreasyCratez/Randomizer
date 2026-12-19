@@ -1,7 +1,7 @@
 // Randomizer - a one-button idea machine for the MPC, by GreasyCratez.
 //
 // Inspired by the idea of a one-button random-patch synth (roll, listen, keep or roll again), opened up: four
-// tracks, twelve sound engines, a Euclidean rhythm plus a seeded melody per track, a four-slot modulation
+// tracks, thirteen sound engines, a Euclidean rhythm plus a seeded melody per track, a four-slot modulation
 // matrix that can patch any track into any other, and a stereo delay and reverb on a glued master bus.
 //
 //   Roll / Mutate / Undo / Recall keys ──► Roller (Style + Keep locks) ──► every parameter (reported to the MPC)
@@ -15,7 +15,8 @@
 //   voices (4 per track, Mono or Poly + Chord): engine (Timbre, Color) ─► SVF (type, cutoff, reso, env) ─► drive
 //        │          ▲  track LFO (one destination)  ▲  mod matrix: LFO A-D, Drift 1-2, Random, Env A-D, Bar Ramp
 //        ▼
-//   track level/pan ──► dry bus ─────────────────────────────────────────────┐
+//   track level/pan ─► Mixer strip (Off/LP/BP filter, Vol, Mix Pan; never rolled), then:
+//   ──► dry bus ─────────────────────────────────────────────┐
 //                  └──► Delay send ─► ping-pong tempo delay ─┬───────────────►(+)─► tilt ─► drive ─► glue ─► width
 //                  └──► Reverb send ─► 4-line FDN reverb ◄───┘  (delay feeds the reverb a little)     ─► volume ─► out
 //
@@ -39,6 +40,7 @@
 #include "randomizer_params.h"
 #include "randomizer_dsp.h"
 #include "randomizer_random.h"
+#include "dsp/svf.h"
 
 #include <cmath>
 #include <cstdio>
@@ -187,7 +189,17 @@ public:
             addParam(floatParam(id("velocity").c_str(), nm("Velocity").c_str(), 10.0f, 100.0f, d[tVelocity], "%", 0));
             addParam(intParam(id("degree").c_str(), nm("Degree").c_str(), -7, 7, (int)d[tDegree]));
         }
-        key("kill", "MIDI Kill");     // appended last: silences every voice and clears held / latched keys
+        key("kill", "MIDI Kill");     // appended: silences every voice and clears held / latched keys
+        // ---- mixer (0.3.0, appended): a channel strip per track, after the track and before the sends ----
+        for (int t = 0; t < kTracks; ++t)
+        {
+            auto id = [&](const char* s) { return std::string("mix_") + lo[t] + "_" + s; };
+            auto nm = [&](const char* s) { return std::string(up[t]) + " " + s; };
+            addParam(floatParam(id("vol").c_str(), nm("Vol").c_str(), -60.0f, 6.0f, 0.0f, "dB", 1));
+            addParam(floatParam(id("pan").c_str(), nm("Mix Pan").c_str(), -100.0f, 100.0f, 0.0f, "", 0));
+            addParam(choiceParam(id("flt").c_str(), nm("Mix Flt").c_str(), names(kMixFltNames, 3), 0));
+            addParam(logParam(id("freq").c_str(), nm("Freq").c_str(), 40.0f, 16000.0f, 1000.0f, "Hz", 0));
+        }
         // no addProgram: the plugin starts at Init; ideas come from the dice and are kept with the MPC's preset save
     }
 
@@ -196,6 +208,7 @@ public:
         (void)maxBlockSize;
         sr_ = (float)sampleRate;
         delay_.prepare(sr_);
+        for (int t = 0; t < kTracks; ++t) { mixFltL_[t].setSampleRate(sr_); mixFltR_[t].setSampleRate(sr_); }
         reverb_.prepare(sr_);
         reset();
     }
@@ -211,6 +224,7 @@ public:
         for (int t = 0; t < kTracks; ++t) { lfoPh_[t] = 0.0f; lfoA_[t] = lfoB_[t] = 0.0f; envF_[t] = 0.0f; }
         tiltLp_ = 0.0f; glueEnv_ = 0.0f; glueGain_ = 1.0f; volGain_ = mpc::dsp::dbToGain(get(kVolume));
         for (int k = 0; k < 4; ++k) revFb_[k] = 0.0f;
+        for (int t = 0; t < kTracks; ++t) { mixFltL_[t].reset(); mixFltR_[t].reset(); mixGL_[t] = mixGR_[t] = 1.0f; }
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -291,7 +305,7 @@ private:
         i.name = "Randomizer";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('D', 'c', 'e', 'z');
-        i.version = 100;               // 0.1.0
+        i.version = 300;               // 0.3.0
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -312,7 +326,7 @@ private:
     static bool neverRolled(int i)
     {
         return i == kVolume || i == kKill || i == kRoll || i == kMutate || i == kUndo || i == kRecall || i == kStyle || i == kMutateAmt
-            || (i >= kKeepKey && i <= kKeepMix) || i == kPlay || i == kKeys || i == kTempoSrc;
+            || (i >= kKeepKey && i <= kKeepMix) || i == kPlay || i == kKeys || i == kTempoSrc || i >= kMixBase;
     }
     int locks() const
     {
@@ -353,16 +367,24 @@ private:
             const float* h = hist_[histHead_];
             for (int i = 0; i < kNumParams; ++i) if (!neverRolled(i)) work_[i] = h[i];
         }
+        else if (recall)
+        {
+            // Recall = the previous patch: swap with the patch before the latest Randomize / Mutate; press again to
+            // come back. It never looks at Idea #: on the MPC that number can come back from the host a step off
+            // (or a touched Q-Link moves it), and the old "rebuild the dialled idea" path then rolled a new idea in
+            // the current Style, which is what "Recall randomizes the delay and reverb" was. Nothing to go back to
+            // (fresh load): nothing happens.
+            if (histCount_ == 0) { startReport(); return; }
+            const int top = (histHead_ + kHistory - 1) % kHistory;
+            float* h = hist_[top];
+            for (int i = 0; i < kNumParams; ++i)
+                if (!neverRolled(i)) { const float cur = work_[i]; work_[i] = h[i]; h[i] = cur; }
+        }
         else
         {
             pushHistory();
             const int style = mpc::clamp(getInt(kStyle), 0, kNumStyles - 1);
-            if (recall)
-            {
-                const uint32_t seed = (uint32_t)mpc::clamp(getInt(kIdea), 0, 99999);
-                Roller(seed, style).roll(work_, lk, seed);
-            }
-            else if (roll)
+            if (roll)
             {
                 entropy_ = mix32(entropy_ ^ (uint32_t)clock_ ^ (uint32_t)(clock_ >> 32) ^ 0x51ED27u) + 0x9E3779B9u;
                 const uint32_t seed = entropy_ % 100000u;
@@ -753,6 +775,34 @@ private:
         return driftA_[k] + (driftB_[k] - driftA_[k]) * x;
     }
 
+    // Mixer channel strip (0.3.0): Off / LP / BP filter, then volume and balance, before the dry bus and the sends.
+    // Filter coefficients once a chunk; gains ramp across the chunk so a turned Q-Link does not zipper.
+    void mixStrip(int t, float* tl, float* tr, int len)
+    {
+        const int flt = mpc::clamp(getInt(mp(t, mFlt)), 0, 2);
+        if (flt == 0) { mixFltL_[t].reset(); mixFltR_[t].reset(); }
+        else
+        {
+            const float f = clampf(get(mp(t, mFreq)), 40.0f, 16000.0f);
+            const float res = flt == 1 ? 0.3f : 0.5f;              // LP about Q 0.7; BP about Q 1 (unity at the centre)
+            mixFltL_[t].set(f, res); mixFltR_[t].set(f, res);
+            const auto mode = flt == 1 ? mpc::dsp::SVF::Mode::Lowpass : mpc::dsp::SVF::Mode::Bandpass;
+            for (int i = 0; i < len; ++i) { tl[i] = mixFltL_[t].process(tl[i], mode); tr[i] = mixFltR_[t].process(tr[i], mode); }
+        }
+        const float db = get(mp(t, mVol));
+        const float g = db <= -59.5f ? 0.0f : mpc::dsp::dbToGain(db);
+        const float p = clampf(get(mp(t, mPan)) * 0.01f, -1.0f, 1.0f);
+        const float tgL = g * (p > 0.0f ? 1.0f - p : 1.0f), tgR = g * (p < 0.0f ? 1.0f + p : 1.0f);
+        const float gL0 = mixGL_[t], gR0 = mixGR_[t], inv = 1.0f / (float)std::max(1, len);
+        for (int i = 0; i < len; ++i)
+        {
+            const float k = (float)(i + 1) * inv;
+            tl[i] *= gL0 + (tgL - gL0) * k;
+            tr[i] *= gR0 + (tgR - gR0) * k;
+        }
+        mixGL_[t] = tgL; mixGR_[t] = tgR;
+    }
+
     void renderChunk(float* outL, float* outR, int len, double beat)
     {
         // ---- modulation sources ----
@@ -826,6 +876,7 @@ private:
                 envMax = std::max(envMax, v.level);
             }
             envF_[t] = envMax > envF_[t] ? envMax : envF_[t] * 0.92f + envMax * 0.08f;
+            mixStrip(t, tl, tr, len);
             const float rs = get(tp(t, tRevSend)) * 0.01f, ds = get(tp(t, tDlySend)) * 0.01f;
             for (int i = 0; i < len; ++i)
             {
@@ -904,7 +955,13 @@ private:
     bool formatValue(int index, float plain, std::string& out) override
     {
         if (index == kIdea) { char b[16]; std::snprintf(b, sizeof b, "#%05d", (int)std::lround(plain)); out = b; return true; }
-        if (index >= kTrackBase)
+        if (index >= kMixBase && (index - kMixBase) % kMixParams == mPan)
+        {
+            const int v = (int)std::lround(plain);
+            out = v == 0 ? std::string("C") : (v < 0 ? "L " + std::to_string(-v) : "R " + std::to_string(v));
+            return true;
+        }
+        if (index >= kTrackBase && index < kKill)
         {
             const int t = (index - kTrackBase) / kTrackParams, p = (index - kTrackBase) % kTrackParams;
             if (p == tHits)
@@ -944,6 +1001,8 @@ private:
     float work_[kNumParams] = {};
     float hist_[kHistory][kNumParams] = {};
     int histHead_ = 0, histCount_ = 0;
+    mpc::dsp::SVF mixFltL_[kTracks], mixFltR_[kTracks];
+    float mixGL_[kTracks] = { 1, 1, 1, 1 }, mixGR_[kTracks] = { 1, 1, 1, 1 };
     int reportNext_ = -1;
 };
 

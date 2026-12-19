@@ -21,10 +21,12 @@ using mpc::dsp::fastTanh;
 // ---- shared tables and helpers -----------------------------------------------------------------------------
 constexpr int kSinSize = 4096;
 inline float* sinTable() { static float t[kSinSize + 1]; return t; }
+inline void initGrainSource();
 inline void initTables()
 {
     float* t = sinTable();
     for (int i = 0; i <= kSinSize; ++i) t[i] = (float)std::sin(2.0 * 3.14159265358979 * (double)i / kSinSize);
+    initGrainSource();
 }
 // sine of a phase in cycles (any value; wrapped)
 inline float sinp(float ph)
@@ -37,6 +39,67 @@ inline float sinp(float ph)
     return t[i] + f * (t[i + 1] - t[i]);
 }
 inline float wrap01(float p) { return p - std::floor(p); }
+
+// ---- the Granular engine's source ---------------------------------------------------------------------------
+// One shared, seamlessly looping "recording" the grains read from: 65536 samples at a nominal 48 kHz (1.37 s) of a
+// harmonic tone whose spectrum travels round a circle of four colours as the position moves (soft flute/choir ->
+// "ah" vowel -> bright reed -> glassy organ -> back), each partial gently wobbling, with a little air in it. The
+// fundamental is 179 cycles per loop (131.1 Hz, near C3), so every partial and wobble is a whole number of cycles
+// and the loop has no seam. Built once, in the constructor (initTables), never on the audio thread.
+constexpr int kGrainSrcSize = 65536;
+constexpr float kGrainSrcRate = 48000.0f;
+constexpr float kGrainSrcF0 = kGrainSrcRate * 179.0f / (float)kGrainSrcSize;   // 131.10 Hz
+inline float* grainSource() { static float t[kGrainSrcSize]; return t; }
+inline void initGrainSource()
+{
+    static bool done = false;
+    if (done) return;
+    float* t = grainSource();
+    constexpr int kH = 40;
+    // formant bumps for the vowel colour (Hz, width Hz, gain)
+    static const float kForm[3][3] = { { 730.0f, 160.0f, 1.0f }, { 1090.0f, 200.0f, 0.55f }, { 2440.0f, 300.0f, 0.3f } };
+    float amp[4][kH];
+    for (int k = 0; k < kH; ++k)
+    {
+        const float n = (float)(k + 1), hz = n * kGrainSrcF0;
+        const float tilt = 1.0f / (1.0f + (n / 24.0f) * (n / 24.0f));          // soft top, so fast grains alias less
+        amp[0][k] = tilt / (n * n);                                              // soft
+        float v = 0.0f;
+        for (const auto& f : kForm) { const float x = (hz - f[0]) / f[1]; v += f[2] * std::exp(-0.5f * x * x); }
+        amp[1][k] = tilt * (0.15f / n + v);                                      // vowel
+        amp[2][k] = tilt * ((k & 1) ? 0.55f : 1.0f) / n;                         // reed
+        const int kk = k + 1;
+        amp[3][k] = tilt * ((kk == 1 || kk == 2 || kk == 4 || kk == 6 || kk == 9 || kk == 12 || kk == 16) ? 0.7f / std::sqrt(n) : 0.0f);   // glass
+    }
+    uint32_t ns = 0x6A09E667u;
+    float lpN = 0.0f, peak = 0.0f;
+    for (int i = 0; i < kGrainSrcSize; ++i)
+    {
+        const float x = (float)i / (float)kGrainSrcSize;                         // 0..1 round the colour circle
+        const float zx = x * 4.0f;
+        const int z0 = (int)zx & 3, z1 = (z0 + 1) & 3;
+        float fr = zx - std::floor(zx); fr = fr * fr * (3.0f - 2.0f * fr);
+        const double ph0d = std::fmod((double)i * 179.0 / (double)kGrainSrcSize, 1.0);
+        const float ph0 = (float)ph0d;
+        float s = 0.0f;
+        for (int k = 0; k < kH; ++k)
+        {
+            const float a = amp[z0][k] + fr * (amp[z1][k] - amp[z0][k]);
+            if (a < 1e-5f) continue;
+            // each partial wobbles at its own whole number of cycles per loop
+            const float wob = 1.0f + 0.35f * std::sin(2.0f * 3.14159265f * (x * (float)(2 + (k * 5) % 7) + 0.137f * (float)k));
+            s += a * wob * std::sin(2.0f * 3.14159265f * (ph0 * (float)(k + 1)));
+        }
+        ns ^= ns << 13; ns ^= ns >> 17; ns ^= ns << 5;
+        lpN += 0.25f * (((float)(ns >> 8) * (1.0f / 8388608.0f) - 1.0f) - lpN);
+        const float air = 0.5f + 0.5f * std::cos(2.0f * 3.14159265f * x * 2.0f);  // more air in the soft and reed colours
+        t[i] = s + 0.05f * air * lpN;
+        peak = std::max(peak, std::fabs(t[i]));
+    }
+    const float g = peak > 0.0f ? 0.9f / peak : 1.0f;
+    for (int i = 0; i < kGrainSrcSize; ++i) t[i] *= g;
+    done = true;
+}
 inline float blep(float t, float dt)
 {
     if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
@@ -130,6 +193,11 @@ struct Voice
     float fbPrev = 0.0f;
     float bellEnv[4] = {}, bellCoef[4] = {};
     float holdVal = 0.0f; int holdCount = 0;
+    // granular: up to kGrains overlapping grains, each a Hann-windowed read of the shared source
+    static constexpr int kGrains = 6;
+    bool  grOn[kGrains] = {};
+    float grPos[kGrains] = {}, grMul[kGrains] = {}, grPh[kGrains] = {}, grDph[kGrains] = {}, grL[kGrains] = {}, grR[kGrains] = {};
+    float grWait = 0.0f, grScan = 0.0f;
     float pink = 0.0f, brown = 0.0f;
     Rng   rng;
     // filters
@@ -154,7 +222,12 @@ struct Voice
         if (!legato || !wasActive)
         {
             stage = 1;
-            if (!wasActive) { env = 0.0f; level = 0.0f; f1.reset(); f2.reset(); for (auto& f : form) f.reset(); }
+            if (!wasActive)
+            {
+                env = 0.0f; level = 0.0f; f1.reset(); f2.reset(); for (auto& f : form) f.reset();
+                for (bool& g : grOn) g = false;
+                grScan = 0.0f;
+            }
             aInc = 1.0f / std::max(1.0f, aMs * 0.001f * sr);
             dCoef = std::exp(-1.0f / std::max(1.0f, dMs * 0.001f * sr * 0.3f));
             sus = s;
@@ -172,6 +245,7 @@ struct Voice
             case eAcid: aux = 1.0f + accent; auxCoef = std::exp(-1.0f / (sr * (0.06f + 0.5f * color * color))); break;
             case eDrum: aux = 1.0f; auxCoef = std::exp(-1.0f / (sr * (0.012f + 0.08f * (1.0f - timbre)))); ph[0] = 0.0f; break;
             case eNoise: aux = 1.0f; auxCoef = std::exp(-1.0f / (sr * 0.02f)); break;
+            case eGranular: grWait = 0.0f; aux = 1.0f; auxCoef = std::exp(-1.0f / (sr * 0.05f)); break;   // first grain at once
             case eBell:
             {
                 aux = 1.0f; auxCoef = std::exp(-1.0f / (sr * 0.004f));
@@ -219,7 +293,25 @@ struct Voice
         if (c.engine == eSpeech) setFormants(T, C, sr);
         if (c.engine == eNoise && T > 0.01f) form[0].set(f, 0.75f + 0.24f * T, sr);
 
-        if (c.engine == eSuperSaw && c.ftype != ftOff) f2.set(fc, c.reso * 0.97f, sr);
+        if ((c.engine == eSuperSaw || c.engine == eGranular) && c.ftype != ftOff) f2.set(fc, c.reso * 0.97f, sr);
+        // granular, per chunk: Timbre = grain size (160 ms smooth cloud .. 17 ms buzzy, sparser, wider scatter),
+        // Color = where in the source (its colour circle); Detune = random pitch spread of each grain (cents);
+        // the position drifts slowly forward while a note holds, so long notes evolve.
+        float grInc = 0.0f, grLen = 1.0f, grGap = 1.0f, grCentre = 0.0f, grSpray = 0.0f, grNorm = 1.0f, grSpread = 0.0f, grOct = 0.0f;
+        if (c.engine == eGranular)
+        {
+            grInc = std::min(8.0f, f / kGrainSrcF0 * (kGrainSrcRate / sr));   // above ~C6 the grains stop rising
+            grLen = sr * 0.16f * exp2f_fast(-3.2f * T);
+            const float overlap = 3.0f - 1.4f * T;
+            grGap = grLen / overlap;
+            grNorm = 2.4f / std::sqrt(overlap);     // Hann grains sum quietly: level-matched to Subtract / SuperSaw
+            grScan += (float)len * (0.04f + 0.10f * T) * (float)kGrainSrcSize / sr;
+            if (grScan >= (float)kGrainSrcSize) grScan -= (float)kGrainSrcSize;
+            grCentre = C * (float)kGrainSrcSize + grScan;
+            grSpray = (0.01f + 0.10f * T) * (float)kGrainSrcSize;
+            grSpread = c.detune * (1.0f / 1731.0f);                // cents -> ratio offset (small-angle 2^(c/1200))
+            grOct = T > 0.5f ? (T - 0.5f) * 0.4f : 0.0f;          // short grains sometimes sparkle an octave up
+        }
         // per-chunk constants (no transcendental functions inside the sample loop)
         const float dt2 = clampf(dt * exp2f_cached(c.detune), 1e-6f, 0.45f);
         const float chipLevels = exp2f_fast(7.0f - T * 5.0f);
@@ -434,6 +526,46 @@ struct Voice
                     ph[0] = wrap01(ph[0] + dt);
                     --holdCount;
                     s = holdVal * 0.42f;
+                    break;
+                }
+                case eGranular:
+                {
+                    grWait -= 1.0f;
+                    if (grWait <= 0.0f)
+                    {
+                        grWait += grGap * (1.0f + 0.6f * T * rng.bi());
+                        for (int g = 0; g < kGrains; ++g)
+                        {
+                            if (grOn[g]) continue;
+                            float pos = grCentre + grSpray * rng.bi();
+                            pos -= std::floor(pos / (float)kGrainSrcSize) * (float)kGrainSrcSize;
+                            grPos[g] = pos;
+                            grMul[g] = (1.0f + grSpread * rng.bi()) * (rng.uni() < grOct ? 2.0f : 1.0f);
+                            grPh[g] = 0.0f;
+                            grDph[g] = 1.0f / std::max(16.0f, grLen);
+                            const float p = rng.bi() * 0.7f;
+                            grL[g] = 1.0f - std::max(0.0f, p); grR[g] = 1.0f + std::min(0.0f, p);
+                            grOn[g] = true;
+                            break;
+                        }
+                    }
+                    const float* src = grainSource();
+                    float l = 0.0f, r = 0.0f;
+                    for (int g = 0; g < kGrains; ++g)
+                    {
+                        if (!grOn[g]) continue;
+                        const float w = sinp(grPh[g] * 0.5f);              // sin(pi ph)^2 = Hann
+                        const int i0 = (int)grPos[g];
+                        const float fr = grPos[g] - (float)i0;
+                        const float a = src[i0 & (kGrainSrcSize - 1)], b = src[(i0 + 1) & (kGrainSrcSize - 1)];
+                        const float y = (a + fr * (b - a)) * w * w;
+                        l += y * grL[g]; r += y * grR[g];
+                        grPos[g] += grInc * grMul[g];
+                        if (grPos[g] >= (float)kGrainSrcSize) grPos[g] -= (float)kGrainSrcSize;
+                        grPh[g] += grDph[g];
+                        if (grPh[g] >= 1.0f) grOn[g] = false;
+                    }
+                    sL = l * grNorm; sR = r * grNorm; stereo = true;
                     break;
                 }
                 case eBell:

@@ -3,25 +3,58 @@
   "qlinkGroups": "columns",
   "pages": [
     {
-      "name": "DICE",
+      "name": "RAND",
+      "controls": [
+        "empty", "empty", "empty", "empty",
+        "empty", "empty", "empty", "empty",
+        "empty", "empty", "empty", "empty",
+        "empty", "empty", "empty", "empty"
+      ]
+    },
+    {
+      "name": "MENU",
       "controls": [
         { "param": "Delay Time", "widget": "knob", "overlay": "menu" },
         { "param": "Rev Size", "widget": "knob" },
-        { "param": "Idea #", "widget": "knob" },
+        { "param": "Recall Idea", "widget": "switch" },
         { "param": "Style", "widget": "knob", "overlay": "menu" },
 
         { "param": "Delay Fdbk", "widget": "knob" },
         { "param": "Rev Tone", "widget": "knob" },
-        { "param": "Recall Idea", "widget": "switch" },
+        { "param": "MIDI Kill", "widget": "switch" },
         { "param": "Volume", "widget": "fader" },
 
         { "param": "Delay Tone", "widget": "knob" },
         { "param": "Rev Mix", "widget": "knob" },
-        { "param": "MIDI Kill", "widget": "switch" }, "empty",
+        "empty", "empty",
 
         { "param": "Delay Mix", "widget": "knob" },
         { "param": "Rev Mod", "widget": "knob" },
         "empty", "empty"
+      ]
+    },
+    {
+      "name": "MIXER",
+      "controls": [
+        { "param": "A Mix Flt", "widget": "switch" },
+        { "param": "B Mix Flt", "widget": "switch" },
+        { "param": "C Mix Flt", "widget": "switch" },
+        { "param": "D Mix Flt", "widget": "switch" },
+
+        { "param": "A Freq", "widget": "knob" },
+        { "param": "B Freq", "widget": "knob" },
+        { "param": "C Freq", "widget": "knob" },
+        { "param": "D Freq", "widget": "knob" },
+
+        { "param": "A Mix Pan", "widget": "knob", "polarity": "bipolar" },
+        { "param": "B Mix Pan", "widget": "knob", "polarity": "bipolar" },
+        { "param": "C Mix Pan", "widget": "knob", "polarity": "bipolar" },
+        { "param": "D Mix Pan", "widget": "knob", "polarity": "bipolar" },
+
+        { "param": "A Vol", "widget": "fader" },
+        { "param": "B Vol", "widget": "fader" },
+        { "param": "C Vol", "widget": "fader" },
+        { "param": "D Vol", "widget": "fader" }
       ]
     }
   ],

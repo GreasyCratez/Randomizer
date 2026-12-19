@@ -36,44 +36,51 @@ struct StyleDef
     float envMul;         // multiplies envelope times
 };
 
-//                                   Sub  FM  Acid Noi  Spc  Plk  Saw  Add  Fold Drum Chip Bell
+//                                   Sub  FM  Acid Noi  Spc  Plk  Saw  Add  Fold Drum Chip Bell Gran
 static const StyleDef kStyles[kNumStyles] = {
-    /* Any     */ { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 1.0f, 1.0f, 0.8f, 1.0f, 0.8f, 0.5f }, 80, 140, 0.0f, 0.0f, 0.0f, 1.0f, 0.3f,
+    /* Any     */ { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 1.0f, 1.0f, 0.8f, 1.0f, 0.8f, 0.5f }, 80, 140, 0.0f, 0.0f, 0.0f, 1.0f, 0.3f,
                     { 70, 15, 15 }, { -1 }, 0.0f, 1.0f },
-    /* Chill   */ { { 1.2f, 0.8f, 0.2f, 0.5f, 1.2f, 2.0f, 0.8f, 1.6f, 0.4f, 0.6f, 0.4f, 1.8f }, { 1.0f, 1.0f, 1.2f, 0.6f, 0.8f, 0.6f }, 70, 100, -0.6f, 0.2f, 0.2f, 0.8f, 0.15f,
+    /* Chill   */ { { 1.2f, 0.8f, 0.2f, 0.5f, 1.2f, 2.0f, 0.8f, 1.6f, 0.4f, 0.6f, 0.4f, 1.8f, 1.4f }, { 1.0f, 1.0f, 1.2f, 0.6f, 0.8f, 0.6f }, 70, 100, -0.6f, 0.2f, 0.2f, 0.8f, 0.15f,
                     { 60, 30, 10 }, { 0, 4, 6, 8, 9, 5, -1 }, 0.0f, 1.3f },
-    /* Dark    */ { { 1.4f, 1.6f, 0.8f, 1.2f, 1.2f, 0.6f, 0.8f, 0.8f, 1.8f, 1.0f, 0.4f, 1.0f }, { 1.2f, 0.8f, 1.0f, 0.8f, 0.6f, 1.0f }, 70, 125, -1.0f, 0.2f, 0.1f, 0.9f, 0.3f,
+    /* Dark    */ { { 1.4f, 1.6f, 0.8f, 1.2f, 1.2f, 0.6f, 0.8f, 0.8f, 1.8f, 1.0f, 0.4f, 1.0f, 1.4f }, { 1.2f, 0.8f, 1.0f, 0.8f, 0.6f, 1.0f }, 70, 125, -1.0f, 0.2f, 0.1f, 0.9f, 0.3f,
                     { 55, 35, 10 }, { 1, 7, 2, 10, 13, 14, 16, 18, -1 }, 0.0f, 1.2f },
-    /* Bright  */ { { 1.0f, 1.4f, 0.4f, 0.6f, 0.8f, 2.0f, 1.4f, 1.0f, 0.6f, 0.8f, 1.8f, 1.8f }, { 0.9f, 1.2f, 0.8f, 0.8f, 1.2f, 0.4f }, 100, 150, 0.9f, 0.05f, 0.1f, 1.1f, 0.25f,
+    /* Bright  */ { { 1.0f, 1.4f, 0.4f, 0.6f, 0.8f, 2.0f, 1.4f, 1.0f, 0.6f, 0.8f, 1.8f, 1.8f, 0.8f }, { 0.9f, 1.2f, 0.8f, 0.8f, 1.2f, 0.4f }, 100, 150, 0.9f, 0.05f, 0.1f, 1.1f, 0.25f,
                     { 70, 10, 20 }, { 0, 8, 4, 9, 11, -1 }, 0.0f, 0.9f },
-    /* Acid    */ { { 0.8f, 0.5f, 6.0f, 1.0f, 0.4f, 0.4f, 0.6f, 0.3f, 0.6f, 1.6f, 0.4f, 0.3f }, { 1.6f, 0.8f, 0.4f, 1.2f, 0.6f, 0.3f }, 118, 138, 0.0f, 0.0f, 0.15f, 1.1f, 0.35f,
+    /* Acid    */ { { 0.8f, 0.5f, 6.0f, 1.0f, 0.4f, 0.4f, 0.6f, 0.3f, 0.6f, 1.6f, 0.4f, 0.3f, 0.2f }, { 1.6f, 0.8f, 0.4f, 1.2f, 0.6f, 0.3f }, 118, 138, 0.0f, 0.0f, 0.15f, 1.1f, 0.35f,
                     { 85, 5, 10 }, { 1, 7, 6, 3, 5, -1 }, 0.3f, 0.8f },
-    /* Perc    */ { { 0.5f, 1.4f, 0.4f, 2.0f, 0.6f, 0.8f, 0.3f, 0.4f, 0.8f, 2.6f, 1.4f, 1.0f }, { 0.8f, 0.5f, 0.3f, 2.6f, 0.6f, 0.4f }, 90, 140, 0.4f, -0.05f, 0.0f, 1.3f, 0.35f,
+    /* Perc    */ { { 0.5f, 1.4f, 0.4f, 2.0f, 0.6f, 0.8f, 0.3f, 0.4f, 0.8f, 2.6f, 1.4f, 1.0f, 0.6f }, { 0.8f, 0.5f, 0.3f, 2.6f, 0.6f, 0.4f }, 90, 140, 0.4f, -0.05f, 0.0f, 1.3f, 0.35f,
                     { 85, 0, 15 }, { -1 }, 0.0f, 0.8f },
-    /* Ambient */ { { 0.8f, 0.8f, 0.1f, 1.2f, 1.2f, 1.0f, 2.0f, 2.2f, 0.6f, 0.2f, 0.2f, 1.8f }, { 0.6f, 0.6f, 2.0f, 0.2f, 0.6f, 1.8f }, 60, 90, -0.4f, 0.4f, 0.3f, 0.6f, 0.3f,
+    /* Ambient */ { { 0.8f, 0.8f, 0.1f, 1.2f, 1.2f, 1.0f, 2.0f, 2.2f, 0.6f, 0.2f, 0.2f, 1.8f, 2.4f }, { 0.6f, 0.6f, 2.0f, 0.2f, 0.6f, 1.8f }, 60, 90, -0.4f, 0.4f, 0.3f, 0.6f, 0.3f,
                     { 35, 55, 10 }, { 0, 8, 4, 6, 9, 11, 17, -1 }, 0.0f, 2.0f },
-    /* Glitch  */ { { 0.6f, 1.6f, 0.8f, 1.6f, 1.0f, 0.8f, 0.4f, 0.6f, 1.8f, 1.6f, 2.4f, 0.8f }, { 0.8f, 1.0f, 0.4f, 1.6f, 1.4f, 0.8f }, 90, 170, 0.5f, 0.0f, 0.2f, 1.2f, 0.8f,
+    /* Glitch  */ { { 0.6f, 1.6f, 0.8f, 1.6f, 1.0f, 0.8f, 0.4f, 0.6f, 1.8f, 1.6f, 2.4f, 0.8f, 2.0f }, { 0.8f, 1.0f, 0.4f, 1.6f, 1.4f, 0.8f }, 90, 170, 0.5f, 0.0f, 0.2f, 1.2f, 0.8f,
                     { 75, 5, 20 }, { -1 }, 0.1f, 0.6f },
-    /* Pop     */ { { 1.6f, 1.0f, 0.4f, 0.8f, 0.6f, 1.8f, 1.6f, 0.8f, 0.4f, 1.2f, 1.0f, 1.4f }, { 1.4f, 1.4f, 1.0f, 1.0f, 1.0f, 0.2f }, 95, 125, 0.3f, 0.05f, 0.15f, 1.0f, 0.15f,
+    /* Pop     */ { { 1.6f, 1.0f, 0.4f, 0.8f, 0.6f, 1.8f, 1.6f, 0.8f, 0.4f, 1.2f, 1.0f, 1.4f, 0.6f }, { 1.4f, 1.4f, 1.0f, 1.0f, 1.0f, 0.2f }, 95, 125, 0.3f, 0.05f, 0.15f, 1.0f, 0.15f,
                     { 75, 5, 20 }, { 0, 1, 4, 5, 9, -1 }, 0.05f, 1.0f },
-    /* Chaos   */ { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1 }, 50, 200, 0.0f, 0.1f, 0.1f, 1.3f, 1.0f,
+    /* Chaos   */ { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1 }, 50, 200, 0.0f, 0.1f, 0.1f, 1.3f, 1.0f,
                     { 50, 25, 25 }, { -1 }, 0.2f, 1.0f },
 };
 
-//                                          Sub  FM  Acid Noi  Spc  Plk  Saw  Add  Fold Drum Chip Bell
+//                                          Sub  FM  Acid Noi  Spc  Plk  Saw  Add  Fold Drum Chip Bell Gran
 static const float kRoleEng[kNumRoles][kNumEngines] = {
-    /* Bass    */ { 3.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 2.0f, 0.5f, 1.0f, 0.0f },
-    /* Lead    */ { 2.0f, 3.0f, 1.0f, 0.0f, 2.0f, 3.0f, 1.0f, 1.0f, 1.0f, 0.0f, 2.0f, 1.0f },
-    /* Pad     */ { 2.0f, 1.0f, 0.0f, 0.5f, 1.0f, 0.0f, 3.0f, 3.0f, 0.5f, 0.0f, 0.0f, 1.0f },
-    /* Perc    */ { 0.0f, 1.0f, 0.0f, 4.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.5f },
-    /* Arp     */ { 1.0f, 2.0f, 0.5f, 0.0f, 0.5f, 3.0f, 0.5f, 1.0f, 0.5f, 0.0f, 2.0f, 2.0f },
-    /* Texture */ { 0.0f, 1.0f, 0.0f, 2.0f, 2.0f, 1.0f, 1.0f, 2.0f, 2.0f, 0.0f, 0.0f, 2.0f },
+    /* Bass    */ { 3.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 2.0f, 0.5f, 1.0f, 0.0f, 0.3f },
+    /* Lead    */ { 2.0f, 3.0f, 1.0f, 0.0f, 2.0f, 3.0f, 1.0f, 1.0f, 1.0f, 0.0f, 2.0f, 1.0f, 1.0f },
+    /* Pad     */ { 2.0f, 1.0f, 0.0f, 0.5f, 1.0f, 0.0f, 3.0f, 3.0f, 0.5f, 0.0f, 0.0f, 1.0f, 3.0f },
+    /* Perc    */ { 0.0f, 1.0f, 0.0f, 4.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f, 4.0f, 1.0f, 0.5f, 0.5f },
+    /* Arp     */ { 1.0f, 2.0f, 0.5f, 0.0f, 0.5f, 3.0f, 0.5f, 1.0f, 0.5f, 0.0f, 2.0f, 2.0f, 1.0f },
+    /* Texture */ { 0.0f, 1.0f, 0.0f, 2.0f, 2.0f, 1.0f, 1.0f, 2.0f, 2.0f, 0.0f, 0.0f, 2.0f, 3.0f },
 };
+
+// Chance that an idea gets a "harmony" track: one switched-on lead / arp / texture (else pad) turned into a Poly
+// chord part that is easy to hear (stabs at 1/4..1/8, quick attack, mid register, a little louder). Pads already
+// play chords, but they are slow and quiet, so without this most ideas sounded monophonic.
+//                                        Any   Chill Dark  Brigh Acid  Perc  Amb   Glit  Pop   Chaos
+static const float kHarmonyP[kNumStyles] = { 0.35f, 0.45f, 0.35f, 0.40f, 0.15f, 0.10f, 0.40f, 0.20f, 0.50f, 0.35f };
 
 class Roller
 {
 public:
-    Roller(uint32_t seed, int style) : st_(kStyles[style < 0 || style >= kNumStyles ? 0 : style])
+    Roller(uint32_t seed, int style) : st_(kStyles[style < 0 || style >= kNumStyles ? 0 : style]),
+                                       style_(style < 0 || style >= kNumStyles ? 0 : style)
     {
         r_.s = mix32(seed ^ 0xD1CE5u) | 1u;
         for (int i = 0; i < 4; ++i) r_.next();
@@ -155,6 +162,7 @@ public:
             rollTrack(v, t, roles[t], on[t], type, locks);
             if (on[t] && roles[t] == rPerc && percTrack < 0) percTrack = t;
         }
+        if (u() < kHarmonyP[style_]) harmonize(v, roles, on, order, type, locks);
 
         // ---- modulation matrix ----
         for (int m = 0; m < 4; ++m)
@@ -188,6 +196,7 @@ public:
 
 private:
     StyleDef st_;
+    int style_ = 0;
     Rng r_;
 
     float u() { return r_.uni(); }
@@ -241,7 +250,8 @@ private:
         P(tOctave) = (float)oct;
         P(tTimbre) = std::round(100.0f * timbreFor(eng, role));
         P(tColor) = std::round(100.0f * u());
-        P(tDetune) = std::round(role == rPad || eng == eSuperSaw ? lerp(4.0f, 25.0f, u()) : lerp(0.0f, 10.0f, u()));
+        P(tDetune) = std::round(eng == eGranular ? lerp(3.0f, 30.0f, u())
+                                : (role == rPad || eng == eSuperSaw ? lerp(4.0f, 25.0f, u()) : lerp(0.0f, 10.0f, u())));
         const float monoP[kNumRoles] = { 0.85f, 0.5f, 0.0f, 0.1f, 0.35f, 0.3f };
         const bool mono = u() < monoP[role];
         P(tVoices) = mono ? 0.0f : 1.0f;
@@ -249,7 +259,8 @@ private:
         if (!mono)
         {
             if (role == rPad) { static const int c[] = { 1, 2, 3, 4 }; static const float w[] = { 1, 3, 2, 1.5f }; chord = pickL(c, w); }
-            else if ((role == rLead || role == rArp || role == rTexture) && u() < 0.15f) chord = u() < 0.5f ? 1 : 5;
+            else if ((role == rLead || role == rArp || role == rTexture) && u() < 0.25f)
+            { static const int c[] = { 1, 2, 4, 5 }; static const float w[] = { 2, 1.5f, 1, 1.5f }; chord = pickL(c, w); }
         }
         P(tChord) = (float)chord;
         P(tGlide) = mono && u() < 0.5f ? std::round(lerp(15.0f, 250.0f, u())) : 0.0f;
@@ -354,9 +365,54 @@ private:
         P(tDegree) = (float)(role == rLead ? ri(0, 4) : (role == rArp ? ri(0, 2) : 0));
     }
 
+    // Make one playing track a chord part you can hear (see kHarmonyP). Prefers a lead or arp, then a texture, then
+    // a pad; skips Noise and Drum (chords mean nothing there) and drones get the pad treatment only.
+    void harmonize(float* v, const int* roles, const bool* on, const int* order, int type, int locks)
+    {
+        const StyleDef& S = st_;
+        static const int kPref[kNumRoles] = { 0, 3, 1, 0, 3, 2 };     // bass, lead, pad, perc, arp, texture
+        int best = -1, bestScore = 0;
+        for (int i = 0; i < kTracks; ++i)
+        {
+            const int t = order[i];
+            const int eng = (int)v[tp(t, tEngine)];
+            if (!on[t] || eng == eNoise || eng == eDrum) continue;
+            int sc = kPref[roles[t]];
+            if (type == ptDrone && roles[t] != rPad && roles[t] != rTexture) sc = 0;
+            if (sc > bestScore) { bestScore = sc; best = t; }
+        }
+        if (best < 0) return;
+        auto P = [&](int p) -> float& { return v[tp(best, p)]; };
+        const int role = roles[best];
+        P(tVoices) = 1.0f;
+        P(tGlide) = 0.0f;
+        { static const int c[] = { 1, 2, 3, 4, 5 }; static const float w[] = { 1, 3, 2.5f, 1.5f, 0.5f }; P(tChord) = (float)pickL(c, w); }
+        if (!(locks & lkMix)) P(tLevel) = std::min(85.0f, P(tLevel) + 6.0f);
+        if (role == rPad || role == rTexture || type == ptDrone)
+        {
+            // keep it a pad, but one that arrives in time and sits forward
+            P(tAttack) = clampf(std::round(std::min(P(tAttack), logr(20.0f, 400.0f) * S.envMul) * 10.0f) * 0.1f, 0.5f, 3000.0f);
+            if (P(tCutoff) < 1500.0f) P(tCutoff) = std::round(logr(1500.0f, 4000.0f));
+            return;
+        }
+        // stabs: quick envelope, mid register, a steady chordal rhythm with small moves between chords
+        P(tOctave) = std::min(P(tOctave), 0.0f);
+        P(tAttack) = clampf(std::round(logr(0.5f, 8.0f) * 10.0f) * 0.1f, 0.5f, 3000.0f);
+        P(tDecay) = clampf(std::round(logr(150.0f, 700.0f) * S.envMul), 5.0f, 5000.0f);
+        P(tSustain) = std::round(lerp(20.0f, 60.0f, u()));
+        P(tRelease) = clampf(std::round(logr(150.0f, 900.0f) * S.envMul), 5.0f, 8000.0f);
+        { static const int c[] = { 2, 3, 1 }; static const float w[] = { 2, 3, 1 }; P(tRate) = (float)pickL(c, w); }
+        P(tGate) = std::round(lerp(40.0f, 90.0f, u()));
+        P(tRange) = (float)ri(2, 5);
+        { static const int c[] = { mWalk, mRoot, mPendulum }; static const float w[] = { 3, 2, 1 }; P(tMotion) = (float)pickL(c, w); }
+        P(tSlide) = 0.0f;
+        P(tRatchet) = 0.0f;
+        P(tDegree) = 0.0f;
+        if (P(tCutoff) < 1200.0f) P(tCutoff) = std::round(logr(1200.0f, 5000.0f));
+    }
+
     float timbreFor(int eng, int role)
     {
-        (void)role;
         switch (eng)
         {
             case eFM: return lerp(0.1f, 0.75f, u());
@@ -365,6 +421,7 @@ private:
             case eNoise: return u() < 0.4f ? 0.0f : lerp(0.2f, 0.9f, u());
             case eDrum: return lerp(0.2f, 0.8f, u());
             case eChip: return u() < 0.5f ? lerp(0.0f, 0.3f, u()) : u();
+            case eGranular: return role == rPerc ? lerp(0.6f, 1.0f, u()) : (role == rPad || role == rTexture ? lerp(0.0f, 0.55f, u()) : lerp(0.15f, 0.8f, u()));
             default: return u();
         }
     }

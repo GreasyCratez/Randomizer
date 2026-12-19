@@ -14,8 +14,8 @@ enum Global
     kRoll,          // key: a brand-new idea (all unlocked parameters re-rolled)
     kMutate,        // key: nudge the current idea by Mutate Amt
     kUndo,          // key: back to the idea before the last Roll / Mutate / Recall / Undo
-    kRecall,        // key: rebuild the idea whose number is in Idea #
-    kIdea,          // the number of the last rolled idea (0..99999); Recall rebuilds it
+    kRecall,        // key: swap with the patch before the last Randomize / Mutate (press again to come back)
+    kIdea,          // the number of the last rolled idea (0..99999), shown for reference
     kStyle,         // what kind of ideas Roll makes
     kMutateAmt,     // %, how far Mutate moves things
     kKeepKey,       // locks: Roll / Mutate leave these alone (like the RND keeping its CC values)
@@ -64,15 +64,23 @@ enum TrackParam
 
 constexpr int kTracks = 4;
 constexpr int kKill = kTrackBase + kTracks * kTrackParams;   // key: MIDI Kill, appended last so no index moves
-constexpr int kNumParams = kKill + 1;
+// Mixer (0.3.0): a channel strip after each track, appended after MIDI Kill. Never rolled, mutated, undone or
+// recalled: it is the user's mix on top of whatever idea is playing.
+enum MixParam { mVol = 0, mPan, mFlt, mFreq, kMixParams };
+constexpr int kMixBase = kKill + 1;
+inline int mp(int track, int p) { return kMixBase + track * kMixParams + p; }
+constexpr int kNumParams = kMixBase + kTracks * kMixParams;
+static const char* const kMixFltNames[] = { "Off", "LP", "BP" };
 static_assert(kTrackBase == 51, "global parameter count is permanent");
 static_assert(kTrackParams == 42, "track parameter count is permanent");
 inline int tp(int track, int p) { return kTrackBase + track * kTrackParams + p; }
 
 // ---- choice lists ----------------------------------------------------------------------------------------
-enum Engine { eSubtract = 0, eFM, eAcid, eNoise, eSpeech, ePluck, eSuperSaw, eAdditive, eFold, eDrum, eChip, eBell, kNumEngines };
+// Granular (0.2.0) is appended last: saved projects keep their engine (the state's plain value wins when the
+// list grows), so never insert an engine in the middle.
+enum Engine { eSubtract = 0, eFM, eAcid, eNoise, eSpeech, ePluck, eSuperSaw, eAdditive, eFold, eDrum, eChip, eBell, eGranular, kNumEngines };
 static const char* const kEngineNames[kNumEngines] = {
-    "Subtract", "FM", "Acid", "Noise", "Speech", "Pluck", "SuperSaw", "Additive", "Fold", "Drum", "Chip", "Bell" };
+    "Subtract", "FM", "Acid", "Noise", "Speech", "Pluck", "SuperSaw", "Additive", "Fold", "Drum", "Chip", "Bell", "Granular" };
 
 static const char* const kStyleNames[] = { "Any", "Chill", "Dark", "Bright", "Acid", "Perc", "Ambient", "Glitch", "Pop", "Chaos" };
 constexpr int kNumStyles = 10;
