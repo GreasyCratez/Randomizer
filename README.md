@@ -1,5 +1,7 @@
 # Randomizer
 
+![Randomizer](docs/screenshots/randomizer.png)
+
 One button, endless ideas. A generative four-track instrument for Akai MPC standalones (MPC OS 3.10.1 or later,
 Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin Support). Instruments do not run on
 the MPC Sample.
