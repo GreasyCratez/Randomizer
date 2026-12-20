@@ -1,7 +1,7 @@
 {
   "name": "Randomizer",
   "manufacturer": "GreasyCratez",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
