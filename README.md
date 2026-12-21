@@ -10,7 +10,7 @@ Inspired by one-button random-patch synths: press **Randomize** and a whole new 
 tracks, each with its own sound engine, rhythm, melody, envelope and modulation, all in one key and scale, through a
 shared delay and reverb. Keep it, nudge it, undo it or roll again.
 
-## What is in it (0.4.0)
+## What is in it (0.4.1)
 
 - **4 tracks** (A–D), each **Mono** (with glide / slides) or **Poly** (4 voices, optional chords: Fifth, Triad,
   Seventh, Sus, Octave, built from the scale).
@@ -39,7 +39,7 @@ shared delay and reverb. Keep it, nudge it, undo it or roll again.
 - **Master**: tempo-synced ping-pong delay, 4-line FDN reverb with modulation, tilt EQ, drive, glue compressor,
   stereo width, soft limiter.
 
-237 parameters in all (220 for the idea, 16 for the Mixer, Poly Keys), plus the random choices hidden in every melody seed.
+236 parameters in all (220 for the idea, 16 for the Mixer), plus the random choices hidden in every melody seed.
 
 ## The dice
 
@@ -72,14 +72,12 @@ it too. Presets saved on the MPC can later be turned into a factory bank with `t
   Hold Key, Latch, Always.
 - **Keys**: Tonic (a key transposes the idea, C3 = as written), Play A–D (the keys play that track's instrument
   and its sequence stops), Play All (all switched-on tracks from the keys, no sequences).
-- **Poly Keys** (MENU page): on, each key plays just its own note with the track's sound, even where the patch has a
-  Chord or is Mono, so you play your own chords (4 voices per track). It only matters with Keys on Play A–D / All.
 - Tempo: the MPC's, or **Free BPM**; **Time** ½× / 1× / 2×; Swing; Humanize.
 - Pitch bend ±2 semitones; mod wheel and aftertouch open the filters.
 
 ## Status
 
-- 0.4.0 (Poly Keys switch on the MENU page; the 0.3.0 engines, Mixer page and Recall fix are unchanged): tested on an
+- 0.4.1 (the Poly Keys switch of 0.4.0 is removed; the 0.3.0 engines, Mixer page and Recall fix are unchanged): tested on an
   MPC Key 61 (MPC OS 3.11.0.12), see `tested.json`. Built for arm32 + arm64 (and native for the host simulator); host_sim PASS, preset-report
   PASS, validator 0 errors, UI preview clean.
 - The touch UI has three pages: **RAND** (the big Randomize orb), **MENU** (Delay, Reverb, Recall / MIDI Kill, Style
@@ -91,7 +89,10 @@ it too. Presets saved on the MPC can later be turned into a factory bank with `t
 
 ## Changes
 
-- **0.4.0**: new **Poly Keys** switch on the MENU page (appended parameter; saved projects are unchanged). Tested on an MPC Key 61 (MPC OS 3.11.0.12), see `tested.json`.
+- **0.4.1**: removed the **Poly Keys** switch added in 0.4.0: it did not work as intended on the MPC. The keys follow each
+  track's Chord and Mono settings again. It was the last parameter (236 remain, nothing else moved), so projects saved with
+  0.4.0 load as before. Tested on an MPC Key 61 (MPC OS 3.11.0.12), see `tested.json`.
+- **0.4.0**: new **Poly Keys** switch on the MENU page (removed again in 0.4.1).
 - **0.3.0**: **Recall Idea** now always swaps with the previous patch and never looks at Idea #. In 0.2.0 it rebuilt
   the "dialled" idea when Idea # had moved, and on the MPC that number can come back a step off (or a touched Q-Link
   moves it), so Recall rolled a new idea in the current Style: the delay and reverb knobs jumped and the old patch

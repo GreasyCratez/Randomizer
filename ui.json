@@ -26,7 +26,7 @@
 
         { "param": "Delay Tone", "widget": "knob" },
         { "param": "Rev Mix", "widget": "knob" },
-        { "param": "Poly Keys", "widget": "switch" }, "empty",
+        "empty", "empty",
 
         { "param": "Delay Mix", "widget": "knob" },
         { "param": "Rev Mod", "widget": "knob" },

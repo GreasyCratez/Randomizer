@@ -200,7 +200,6 @@ public:
             addParam(choiceParam(id("flt").c_str(), nm("Mix Flt").c_str(), names(kMixFltNames, 3), 0));
             addParam(logParam(id("freq").c_str(), nm("Freq").c_str(), 40.0f, 16000.0f, 1000.0f, "Hz", 0));
         }
-        addParam(boolParam("poly_keys", "Poly Keys", false));   // appended: the keys ignore the patch's Chord / Mono
         // no addProgram: the plugin starts at Init; ideas come from the dice and are kept with the MPC's preset save
     }
 
@@ -306,7 +305,7 @@ private:
         i.name = "Randomizer";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('D', 'c', 'e', 'z');
-        i.version = 400;               // 0.4.0
+        i.version = 4010;              // 0.4.1 = X*10000 + Y*1000 + Z*10
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -498,7 +497,7 @@ private:
                 Event ev;
                 ev.time = 0; ev.track = t; ev.vel = vel; ev.accent = 0.0f; ev.dur = -1;
                 const float base = (float)e.note() + 12.0f * (float)getInt(tp(t, tOctave));
-                const int ch = getBool(kPolyKeys) ? 0 : mpc::clamp(getInt(tp(t, tChord)), 0, kNumChords - 1);
+                const int ch = mpc::clamp(getInt(tp(t, tChord)), 0, kNumChords - 1);
                 ev.n = 0;
                 for (int k = 0; k < 4; ++k)
                 {
@@ -720,7 +719,7 @@ private:
     {
         const int t = ev.track;
         const int eng = mpc::clamp(getInt(tp(t, tEngine)), 0, kNumEngines - 1);
-        const bool mono = getInt(tp(t, tVoices)) == 0 && !(liveNote >= 0 && getBool(kPolyKeys));
+        const bool mono = getInt(tp(t, tVoices)) == 0;
         const float glide = get(tp(t, tGlide));
         const float a = get(tp(t, tAttack)), d = get(tp(t, tDecay)), s = get(tp(t, tSustain)) * 0.01f, r = get(tp(t, tRelease));
         const float T = get(tp(t, tTimbre)) * 0.01f, C = get(tp(t, tColor)) * 0.01f;
@@ -860,7 +859,7 @@ private:
             level = std::pow(level, 1.6f) * clampf(1.0f + md[4], 0.0f, 2.0f);
             if (ld == ldLevel) level *= 1.0f - 0.5f * depth * (1.0f - lfo[t]);
             const float pan = get(tp(t, tPan)) * 0.01f + md[5] + (ld == ldPan ? lv : 0.0f);
-            const bool chordal = getInt(tp(t, tVoices)) == 1 && getInt(tp(t, tChord)) > 0 && !(trackTakenOver(t) && getBool(kPolyKeys));
+            const bool chordal = getInt(tp(t, tVoices)) == 1 && getInt(tp(t, tChord)) > 0;
             const float chordNorm = chordal ? 0.7f : 1.0f;
 
             float tl[kChunk] = {}, tr[kChunk] = {};

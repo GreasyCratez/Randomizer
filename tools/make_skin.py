@@ -536,7 +536,7 @@ def used_images(node, out):
         out.add(node)
 
 
-MENU_HEADS, MENU_ROWS = ["DELAY", "REVERB", "RECALL · KILL · POLY", "STYLE  ·  VOLUME"], [3, 3, 2, 1]
+MENU_HEADS, MENU_ROWS = ["DELAY", "REVERB", "RECALL · KILL", "STYLE  ·  VOLUME"], [3, 3, 2, 1]
 MIX_HEADS, MIX_ROWS = ["TRACK  A", "TRACK  B", "TRACK  C", "TRACK  D"], [3, 3, 3, 3]
 OWN = {("nebula", "Image"), ("veil", "Image"), ("Randomize", "Button"), ("Menu", "Button")}
 

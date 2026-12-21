@@ -69,9 +69,7 @@ constexpr int kKill = kTrackBase + kTracks * kTrackParams;   // key: MIDI Kill, 
 enum MixParam { mVol = 0, mPan, mFlt, mFreq, kMixParams };
 constexpr int kMixBase = kKill + 1;
 inline int mp(int track, int p) { return kMixBase + track * kMixParams + p; }
-// Poly Keys (0.4.0, appended): on = the keys play single notes polyphonically instead of the patch's chord / Mono.
-constexpr int kPolyKeys = kMixBase + kTracks * kMixParams;
-constexpr int kNumParams = kPolyKeys + 1;
+constexpr int kNumParams = kMixBase + kTracks * kMixParams;
 static const char* const kMixFltNames[] = { "Off", "LP", "BP" };
 static_assert(kTrackBase == 51, "global parameter count is permanent");
 static_assert(kTrackParams == 42, "track parameter count is permanent");
